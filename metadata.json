@@ -1,0 +1,6 @@
+{
+  "name": "Mission",
+  "description": "Digital training academy for aspiring Indian Army, Police, Commando, and Paramilitary candidates with Hindi & English support, GPS run tracking, 180-day program, morning alarms, written exam prep, and AI personal trainer.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

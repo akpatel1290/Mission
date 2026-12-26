@@ -1,0 +1,216 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Candidate profile, onboarding preferences, alarm settings, notification settings, and sandbox subscription state",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "fullName": { "type": "string" },
+        "dob": { "type": "string" },
+        "age": { "type": "integer" },
+        "state": { "type": "string" },
+        "city": { "type": "string" },
+        "language": { "type": "string", "enum": ["en", "hi"] },
+        "fitnessLevel": { "type": "string", "enum": ["BEGINNER", "INTERMEDIATE", "ADVANCED"] },
+        "runningAbility": { "type": "string", "enum": ["UNDER_1KM", "KM_1_TO_2", "KM_2_TO_5", "OVER_5KM"] },
+        "experienceYears": { "type": "integer" },
+        "heightCm": { "type": "number" },
+        "weightKg": { "type": "number" },
+        "dailyHours": { "type": "number" },
+        "limitations": { "type": "string" },
+        "career": { "type": "string", "enum": ["ARMY", "POLICE", "COMMANDO", "PARAMILITARY"] },
+        "paramilitaryForce": { "type": "string" },
+        "policeState": { "type": "string" },
+        "onboardingComplete": { "type": "boolean" },
+        "streakDays": { "type": "integer" },
+        "totalRuns": { "type": "integer" },
+        "totalDistanceKm": { "type": "number" },
+        "alarmHour": { "type": "integer" },
+        "alarmMinute": { "type": "integer" },
+        "alarmEnabled": { "type": "boolean" },
+        "alarmDaysCsv": { "type": "string" },
+        "alarmTone": { "type": "string" },
+        "snoozeMinutes": { "type": "integer" },
+        "notifyTraining": { "type": "boolean" },
+        "notifyRunning": { "type": "boolean" },
+        "notifyStudy": { "type": "boolean" },
+        "notifyRecovery": { "type": "boolean" },
+        "notifyWeekly": { "type": "boolean" },
+        "notifyRecruitment": { "type": "boolean" },
+        "notifySubscription": { "type": "boolean" },
+        "subscriptionTier": { "type": "string", "enum": ["FREE", "PRO_MONTHLY", "PRO_SIX_MONTH", "PRO_YEARLY"] },
+        "subscriptionActive": { "type": "boolean" },
+        "subscriptionMode": { "type": "string", "enum": ["FREE", "SANDBOX"] },
+        "createdAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "fullName", "language", "career", "onboardingComplete", "createdAt", "updatedAt"]
+    },
+    "DailyMission": {
+      "title": "DailyMission",
+      "description": "Personalized daily training or study task",
+      "type": "object",
+      "properties": {
+        "dateKey": { "type": "string" },
+        "titleEn": { "type": "string" },
+        "titleHi": { "type": "string" },
+        "timeLabel": { "type": "string" },
+        "category": { "type": "string", "enum": ["WAKE", "WARMUP", "RUN", "COOLDOWN", "STRENGTH", "STUDY", "RECOVERY"] },
+        "durationMin": { "type": "integer" },
+        "completed": { "type": "boolean" },
+        "rescheduledTo": { "type": "string" },
+        "orderIndex": { "type": "integer" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["dateKey", "titleEn", "titleHi", "timeLabel", "category", "durationMin", "completed", "orderIndex", "createdAt", "updatedAt"]
+    },
+    "RunSession": {
+      "title": "RunSession",
+      "description": "Completed GPS or manually logged running workout",
+      "type": "object",
+      "properties": {
+        "dateKey": { "type": "string" },
+        "distanceMeters": { "type": "number" },
+        "durationSeconds": { "type": "integer" },
+        "avgPaceSecPerKm": { "type": "integer" },
+        "maxSpeedKmh": { "type": "number" },
+        "calories": { "type": "integer" },
+        "manualEntry": { "type": "boolean" },
+        "routePoints": { "type": "array" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["dateKey", "distanceMeters", "durationSeconds", "avgPaceSecPerKm", "calories", "manualEntry", "createdAt", "updatedAt"]
+    },
+    "QuizAttempt": {
+      "title": "QuizAttempt",
+      "description": "Completed daily quiz or timed mock test record",
+      "type": "object",
+      "properties": {
+        "subject": { "type": "string" },
+        "mode": { "type": "string", "enum": ["DAILY", "MOCK"] },
+        "totalQuestions": { "type": "integer" },
+        "correctAnswers": { "type": "integer" },
+        "scorePercent": { "type": "integer" },
+        "durationSeconds": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["subject", "mode", "totalQuestions", "correctAnswers", "scorePercent", "durationSeconds", "createdAt"]
+    },
+    "QuestionBookmark": {
+      "title": "QuestionBookmark",
+      "description": "Bookmarked study question reference",
+      "type": "object",
+      "properties": {
+        "questionId": { "type": "string" },
+        "subject": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["questionId", "subject", "createdAt"]
+    },
+    "AlarmLog": {
+      "title": "AlarmLog",
+      "description": "Smart morning alarm trigger and wake-up log",
+      "type": "object",
+      "properties": {
+        "scheduledTime": { "type": "string" },
+        "action": { "type": "string", "enum": ["TRIGGERED", "DISMISSED", "SNOOZED", "MISSED"] },
+        "language": { "type": "string", "enum": ["en", "hi"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["scheduledTime", "action", "language", "createdAt"]
+    },
+    "PaymentRecord": {
+      "title": "PaymentRecord",
+      "description": "Sandbox subscription checkout and status record",
+      "type": "object",
+      "properties": {
+        "planId": { "type": "string", "enum": ["PRO_MONTHLY", "PRO_SIX_MONTH", "PRO_YEARLY"] },
+        "amountInr": { "type": "integer" },
+        "status": { "type": "string", "enum": ["SANDBOX_COMPLETED", "CANCELLED", "REFUND_REQUESTED"] },
+        "gatewayRef": { "type": "string" },
+        "mode": { "type": "string", "enum": ["SANDBOX"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["planId", "amountInr", "status", "gatewayRef", "mode", "createdAt", "updatedAt"]
+    },
+    "PricingConfig": {
+      "title": "PricingConfig",
+      "description": "Admin-editable subscription pricing configuration",
+      "type": "object",
+      "properties": {
+        "monthlyInr": { "type": "integer" },
+        "sixMonthInr": { "type": "integer" },
+        "yearlyInr": { "type": "integer" },
+        "sandboxMode": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["monthlyInr", "sixMonthInr", "yearlyInr", "sandboxMode", "updatedAt"]
+    },
+    "RecruitmentUpdate": {
+      "title": "RecruitmentUpdate",
+      "description": "Admin-verified official recruitment notification with source and dates",
+      "type": "object",
+      "properties": {
+        "force": { "type": "string" },
+        "titleEn": { "type": "string" },
+        "titleHi": { "type": "string" },
+        "eligibilityEn": { "type": "string" },
+        "eligibilityHi": { "type": "string" },
+        "sourceName": { "type": "string" },
+        "officialUrl": { "type": "string" },
+        "publishedDate": { "type": "string" },
+        "lastVerifiedDate": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["force", "titleEn", "titleHi", "sourceName", "officialUrl", "publishedDate", "lastVerifiedDate", "createdAt", "updatedAt"]
+    },
+    "QuizQuestionDoc": {
+      "title": "QuizQuestionDoc",
+      "description": "Admin-managed bilingual exam question",
+      "type": "object",
+      "properties": {
+        "subject": { "type": "string" },
+        "questionEn": { "type": "string" },
+        "questionHi": { "type": "string" },
+        "optionsEn": { "type": "array" },
+        "optionsHi": { "type": "array" },
+        "correctIndex": { "type": "integer" },
+        "explanationEn": { "type": "string" },
+        "explanationHi": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["subject", "questionEn", "questionHi", "optionsEn", "optionsHi", "correctIndex", "explanationEn", "explanationHi", "createdAt"]
+    },
+    "ExerciseVideoDoc": {
+      "title": "ExerciseVideoDoc",
+      "description": "Admin-managed exercise video demonstration URL override",
+      "type": "object",
+      "properties": {
+        "exerciseKey": { "type": "string" },
+        "videoUrl": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["exerciseKey", "videoUrl", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": { "schema": { "$ref": "#/entities/UserProfile" }, "description": "User profile document" },
+    "/users/{userId}/missions/{missionId}": { "schema": { "$ref": "#/entities/DailyMission" }, "description": "User daily missions" },
+    "/users/{userId}/runs/{runId}": { "schema": { "$ref": "#/entities/RunSession" }, "description": "User GPS/manual run sessions" },
+    "/users/{userId}/quizAttempts/{attemptId}": { "schema": { "$ref": "#/entities/QuizAttempt" }, "description": "User quiz attempts" },
+    "/users/{userId}/bookmarks/{bookmarkId}": { "schema": { "$ref": "#/entities/QuestionBookmark" }, "description": "User bookmarked questions" },
+    "/users/{userId}/alarmLogs/{logId}": { "schema": { "$ref": "#/entities/AlarmLog" }, "description": "User alarm wake-up history" },
+    "/users/{userId}/payments/{paymentId}": { "schema": { "$ref": "#/entities/PaymentRecord" }, "description": "User sandbox payment records" },
+    "/config/{configId}": { "schema": { "$ref": "#/entities/PricingConfig" }, "description": "Admin-editable app configuration" },
+    "/recruitmentUpdates/{updateId}": { "schema": { "$ref": "#/entities/RecruitmentUpdate" }, "description": "Verified recruitment updates" },
+    "/questions/{questionId}": { "schema": { "$ref": "#/entities/QuizQuestionDoc" }, "description": "Admin-uploaded quiz questions" },
+    "/exerciseVideos/{exerciseId}": { "schema": { "$ref": "#/entities/ExerciseVideoDoc" }, "description": "Admin-managed exercise video links" }
+  }
+}

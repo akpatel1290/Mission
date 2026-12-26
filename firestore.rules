@@ -1,0 +1,353 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Global Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        (request.auth.token.email == 'ak933557m@gmail.com' && request.auth.token.email_verified == true)
+      );
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    // --- Validation Blueprints ---
+    function isValidUserProfile(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 100 &&
+             (!('dob' in data) || (data.dob is string && data.dob.size() <= 30)) &&
+             (!('age' in data) || (data.age is int && data.age >= 0 && data.age <= 100)) &&
+             (!('state' in data) || (data.state is string && data.state.size() <= 60)) &&
+             (!('city' in data) || (data.city is string && data.city.size() <= 60)) &&
+             data.language is string && data.language in ['en', 'hi'] &&
+             (!('fitnessLevel' in data) || (data.fitnessLevel is string && data.fitnessLevel in ['BEGINNER', 'INTERMEDIATE', 'ADVANCED'])) &&
+             (!('runningAbility' in data) || (data.runningAbility is string && data.runningAbility in ['UNDER_1KM', 'KM_1_TO_2', 'KM_2_TO_5', 'OVER_5KM'])) &&
+             (!('experienceYears' in data) || (data.experienceYears is int && data.experienceYears >= 0 && data.experienceYears <= 50)) &&
+             (!('heightCm' in data) || (data.heightCm is number && data.heightCm >= 0 && data.heightCm <= 280)) &&
+             (!('weightKg' in data) || (data.weightKg is number && data.weightKg >= 0 && data.weightKg <= 300)) &&
+             (!('dailyHours' in data) || (data.dailyHours is number && data.dailyHours >= 0 && data.dailyHours <= 12)) &&
+             (!('limitations' in data) || (data.limitations is string && data.limitations.size() <= 500)) &&
+             data.career is string && data.career in ['ARMY', 'POLICE', 'COMMANDO', 'PARAMILITARY'] &&
+             (!('paramilitaryForce' in data) || (data.paramilitaryForce is string && data.paramilitaryForce.size() <= 30)) &&
+             (!('policeState' in data) || (data.policeState is string && data.policeState.size() <= 60)) &&
+             data.onboardingComplete is bool &&
+             (!('streakDays' in data) || (data.streakDays is int && data.streakDays >= 0 && data.streakDays <= 3650)) &&
+             (!('totalRuns' in data) || (data.totalRuns is int && data.totalRuns >= 0 && data.totalRuns <= 100000)) &&
+             (!('totalDistanceKm' in data) || (data.totalDistanceKm is number && data.totalDistanceKm >= 0 && data.totalDistanceKm <= 500000)) &&
+             (!('alarmHour' in data) || (data.alarmHour is int && data.alarmHour >= 0 && data.alarmHour <= 23)) &&
+             (!('alarmMinute' in data) || (data.alarmMinute is int && data.alarmMinute >= 0 && data.alarmMinute <= 59)) &&
+             (!('alarmEnabled' in data) || data.alarmEnabled is bool) &&
+             (!('alarmDaysCsv' in data) || (data.alarmDaysCsv is string && data.alarmDaysCsv.size() <= 40)) &&
+             (!('alarmTone' in data) || (data.alarmTone is string && data.alarmTone.size() <= 40)) &&
+             (!('snoozeMinutes' in data) || (data.snoozeMinutes is int && data.snoozeMinutes >= 1 && data.snoozeMinutes <= 30)) &&
+             (!('notifyTraining' in data) || data.notifyTraining is bool) &&
+             (!('notifyRunning' in data) || data.notifyRunning is bool) &&
+             (!('notifyStudy' in data) || data.notifyStudy is bool) &&
+             (!('notifyRecovery' in data) || data.notifyRecovery is bool) &&
+             (!('notifyWeekly' in data) || data.notifyWeekly is bool) &&
+             (!('notifyRecruitment' in data) || data.notifyRecruitment is bool) &&
+             (!('notifySubscription' in data) || data.notifySubscription is bool) &&
+             (!('subscriptionTier' in data) || (data.subscriptionTier is string && data.subscriptionTier in ['FREE', 'PRO_MONTHLY', 'PRO_SIX_MONTH', 'PRO_YEARLY'])) &&
+             (!('subscriptionActive' in data) || data.subscriptionActive is bool) &&
+             (!('subscriptionMode' in data) || (data.subscriptionMode is string && data.subscriptionMode in ['FREE', 'SANDBOX'])) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidMission(data) {
+      return data.dateKey is string && data.dateKey.size() == 10 &&
+             data.titleEn is string && data.titleEn.size() >= 1 && data.titleEn.size() <= 140 &&
+             data.titleHi is string && data.titleHi.size() >= 1 && data.titleHi.size() <= 140 &&
+             data.timeLabel is string && data.timeLabel.size() >= 1 && data.timeLabel.size() <= 30 &&
+             data.category is string && data.category in ['WAKE', 'WARMUP', 'RUN', 'COOLDOWN', 'STRENGTH', 'STUDY', 'RECOVERY'] &&
+             data.durationMin is int && data.durationMin >= 0 && data.durationMin <= 360 &&
+             data.completed is bool &&
+             (!('rescheduledTo' in data) || (data.rescheduledTo is string && data.rescheduledTo.size() <= 30)) &&
+             data.orderIndex is int && data.orderIndex >= 0 && data.orderIndex <= 50 &&
+             (!('notes' in data) || (data.notes is string && data.notes.size() <= 300)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidRun(data) {
+      return data.dateKey is string && data.dateKey.size() == 10 &&
+             data.distanceMeters is number && data.distanceMeters >= 0 && data.distanceMeters <= 200000 &&
+             data.durationSeconds is int && data.durationSeconds >= 0 && data.durationSeconds <= 86400 &&
+             data.avgPaceSecPerKm is int && data.avgPaceSecPerKm >= 0 && data.avgPaceSecPerKm <= 7200 &&
+             (!('maxSpeedKmh' in data) || (data.maxSpeedKmh is number && data.maxSpeedKmh >= 0 && data.maxSpeedKmh <= 60)) &&
+             data.calories is int && data.calories >= 0 && data.calories <= 15000 &&
+             data.manualEntry is bool &&
+             (!('routePoints' in data) || (data.routePoints is list && data.routePoints.size() <= 500 && (data.routePoints.size() == 0 || data.routePoints[0] is string))) &&
+             (!('notes' in data) || (data.notes is string && data.notes.size() <= 300)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidQuizAttempt(data) {
+      return data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 50 &&
+             data.mode is string && data.mode in ['DAILY', 'MOCK'] &&
+             data.totalQuestions is int && data.totalQuestions >= 1 && data.totalQuestions <= 200 &&
+             data.correctAnswers is int && data.correctAnswers >= 0 && data.correctAnswers <= data.totalQuestions &&
+             data.scorePercent is int && data.scorePercent >= 0 && data.scorePercent <= 100 &&
+             data.durationSeconds is int && data.durationSeconds >= 0 && data.durationSeconds <= 18000 &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    function isValidBookmark(data) {
+      return data.questionId is string && data.questionId.size() >= 1 && data.questionId.size() <= 128 &&
+             data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 50 &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    function isValidAlarmLog(data) {
+      return data.scheduledTime is string && data.scheduledTime.size() >= 1 && data.scheduledTime.size() <= 30 &&
+             data.action is string && data.action in ['TRIGGERED', 'DISMISSED', 'SNOOZED', 'MISSED'] &&
+             data.language is string && data.language in ['en', 'hi'] &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    function isValidPayment(data) {
+      return data.planId is string && data.planId in ['PRO_MONTHLY', 'PRO_SIX_MONTH', 'PRO_YEARLY'] &&
+             data.amountInr is int && data.amountInr >= 1 && data.amountInr <= 50000 &&
+             data.status is string && data.status in ['SANDBOX_COMPLETED', 'CANCELLED', 'REFUND_REQUESTED'] &&
+             data.gatewayRef is string && data.gatewayRef.size() >= 3 && data.gatewayRef.size() <= 100 &&
+             data.mode is string && data.mode == 'SANDBOX' &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidPricingConfig(data) {
+      return data.monthlyInr is int && data.monthlyInr >= 1 && data.monthlyInr <= 10000 &&
+             data.sixMonthInr is int && data.sixMonthInr >= 1 && data.sixMonthInr <= 50000 &&
+             data.yearlyInr is int && data.yearlyInr >= 1 && data.yearlyInr <= 100000 &&
+             data.sandboxMode is bool &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidRecruitmentUpdate(data) {
+      return data.force is string && data.force.size() >= 1 && data.force.size() <= 50 &&
+             data.titleEn is string && data.titleEn.size() >= 3 && data.titleEn.size() <= 160 &&
+             data.titleHi is string && data.titleHi.size() >= 1 && data.titleHi.size() <= 160 &&
+             (!('eligibilityEn' in data) || (data.eligibilityEn is string && data.eligibilityEn.size() <= 500)) &&
+             (!('eligibilityHi' in data) || (data.eligibilityHi is string && data.eligibilityHi.size() <= 500)) &&
+             data.sourceName is string && data.sourceName.size() >= 2 && data.sourceName.size() <= 120 &&
+             data.officialUrl is string && data.officialUrl.size() >= 8 && data.officialUrl.size() <= 300 &&
+             data.publishedDate is string && data.publishedDate.size() >= 4 && data.publishedDate.size() <= 30 &&
+             data.lastVerifiedDate is string && data.lastVerifiedDate.size() >= 4 && data.lastVerifiedDate.size() <= 30 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidQuestion(data) {
+      return data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 50 &&
+             data.questionEn is string && data.questionEn.size() >= 3 && data.questionEn.size() <= 400 &&
+             data.questionHi is string && data.questionHi.size() >= 1 && data.questionHi.size() <= 400 &&
+             data.optionsEn is list && data.optionsEn.size() == 4 && data.optionsEn[0] is string &&
+             data.optionsHi is list && data.optionsHi.size() == 4 && data.optionsHi[0] is string &&
+             data.correctIndex is int && data.correctIndex >= 0 && data.correctIndex <= 3 &&
+             data.explanationEn is string && data.explanationEn.size() >= 1 && data.explanationEn.size() <= 600 &&
+             data.explanationHi is string && data.explanationHi.size() >= 1 && data.explanationHi.size() <= 600 &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    function isValidExerciseVideo(data) {
+      return data.exerciseKey is string && data.exerciseKey.size() >= 1 && data.exerciseKey.size() <= 60 &&
+             data.videoUrl is string && data.videoUrl.size() >= 8 && data.videoUrl.size() <= 400 &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    // --- User Profile & Private Subcollections ---
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isValidId(userId) &&
+                       isOwner(userId) &&
+                       incoming().keys().hasAll(['userId', 'fullName', 'language', 'career', 'onboardingComplete', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'fullName', 'dob', 'age', 'state', 'city', 'language',
+                         'fitnessLevel', 'runningAbility', 'experienceYears', 'heightCm', 'weightKg',
+                         'dailyHours', 'limitations', 'career', 'paramilitaryForce', 'policeState',
+                         'onboardingComplete', 'streakDays', 'totalRuns', 'totalDistanceKm',
+                         'alarmHour', 'alarmMinute', 'alarmEnabled', 'alarmDaysCsv', 'alarmTone', 'snoozeMinutes',
+                         'notifyTraining', 'notifyRunning', 'notifyStudy', 'notifyRecovery',
+                         'notifyWeekly', 'notifyRecruitment', 'notifySubscription',
+                         'subscriptionTier', 'subscriptionActive', 'subscriptionMode',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidUserProfile(incoming(), userId);
+
+      allow update: if isValidId(userId) &&
+                       isSignedIn() &&
+                       isValidUserProfile(incoming(), userId) &&
+                       (isOwner(userId) || isAdmin()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'fullName', 'dob', 'age', 'state', 'city', 'language',
+                         'fitnessLevel', 'runningAbility', 'experienceYears', 'heightCm', 'weightKg',
+                         'dailyHours', 'limitations', 'career', 'paramilitaryForce', 'policeState',
+                         'onboardingComplete', 'streakDays', 'totalRuns', 'totalDistanceKm',
+                         'alarmHour', 'alarmMinute', 'alarmEnabled', 'alarmDaysCsv', 'alarmTone', 'snoozeMinutes',
+                         'notifyTraining', 'notifyRunning', 'notifyStudy', 'notifyRecovery',
+                         'notifyWeekly', 'notifyRecruitment', 'notifySubscription',
+                         'subscriptionTier', 'subscriptionActive', 'subscriptionMode',
+                         'updatedAt'
+                       ]);
+
+      allow delete: if isValidId(userId) && isOwner(userId);
+
+      match /missions/{missionId} {
+        allow get: if isValidId(userId) && isValidId(missionId) && isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isValidId(userId) && isValidId(missionId) && isOwner(userId) &&
+                         incoming().keys().hasAll(['dateKey', 'titleEn', 'titleHi', 'timeLabel', 'category', 'durationMin', 'completed', 'orderIndex', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['dateKey', 'titleEn', 'titleHi', 'timeLabel', 'category', 'durationMin', 'completed', 'rescheduledTo', 'orderIndex', 'notes', 'createdAt', 'updatedAt']) &&
+                         isValidMission(incoming());
+        allow update: if isValidId(userId) && isValidId(missionId) && isOwner(userId) &&
+                         isValidMission(incoming()) &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['timeLabel', 'completed', 'rescheduledTo', 'notes', 'updatedAt']);
+        allow delete: if isValidId(userId) && isValidId(missionId) && isOwner(userId);
+      }
+
+      match /runs/{runId} {
+        allow get: if isValidId(userId) && isValidId(runId) && isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isValidId(userId) && isValidId(runId) && isOwner(userId) &&
+                         incoming().keys().hasAll(['dateKey', 'distanceMeters', 'durationSeconds', 'avgPaceSecPerKm', 'calories', 'manualEntry', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['dateKey', 'distanceMeters', 'durationSeconds', 'avgPaceSecPerKm', 'maxSpeedKmh', 'calories', 'manualEntry', 'routePoints', 'notes', 'createdAt', 'updatedAt']) &&
+                         isValidRun(incoming());
+        allow update: if isValidId(userId) && isValidId(runId) && isOwner(userId) &&
+                         isValidRun(incoming()) &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['notes', 'updatedAt']);
+        allow delete: if isValidId(userId) && isValidId(runId) && isOwner(userId);
+      }
+
+      match /quizAttempts/{attemptId} {
+        allow get: if isValidId(userId) && isValidId(attemptId) && isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isValidId(userId) && isValidId(attemptId) && isOwner(userId) &&
+                         incoming().keys().hasAll(['subject', 'mode', 'totalQuestions', 'correctAnswers', 'scorePercent', 'durationSeconds', 'createdAt']) &&
+                         incoming().keys().hasOnly(['subject', 'mode', 'totalQuestions', 'correctAnswers', 'scorePercent', 'durationSeconds', 'createdAt']) &&
+                         isValidQuizAttempt(incoming());
+        allow delete: if isValidId(userId) && isValidId(attemptId) && isOwner(userId);
+      }
+
+      match /bookmarks/{bookmarkId} {
+        allow get: if isValidId(userId) && isValidId(bookmarkId) && isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isValidId(userId) && isValidId(bookmarkId) && isOwner(userId) &&
+                         incoming().keys().hasAll(['questionId', 'subject', 'createdAt']) &&
+                         incoming().keys().hasOnly(['questionId', 'subject', 'createdAt']) &&
+                         isValidBookmark(incoming());
+        allow delete: if isValidId(userId) && isValidId(bookmarkId) && isOwner(userId);
+      }
+
+      match /alarmLogs/{logId} {
+        allow get: if isValidId(userId) && isValidId(logId) && isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isValidId(userId) && isValidId(logId) && isOwner(userId) &&
+                         incoming().keys().hasAll(['scheduledTime', 'action', 'language', 'createdAt']) &&
+                         incoming().keys().hasOnly(['scheduledTime', 'action', 'language', 'createdAt']) &&
+                         isValidAlarmLog(incoming());
+        allow delete: if isValidId(userId) && isValidId(logId) && isOwner(userId);
+      }
+
+      match /payments/{paymentId} {
+        allow get: if isValidId(userId) && isValidId(paymentId) && (isOwner(userId) || isAdmin());
+        allow list: if isOwner(userId);
+        allow create: if isValidId(userId) && isValidId(paymentId) && isOwner(userId) &&
+                         incoming().keys().hasAll(['planId', 'amountInr', 'status', 'gatewayRef', 'mode', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['planId', 'amountInr', 'status', 'gatewayRef', 'mode', 'createdAt', 'updatedAt']) &&
+                         isValidPayment(incoming());
+        allow update: if isValidId(userId) && isValidId(paymentId) && (isOwner(userId) || isAdmin()) &&
+                         isValidPayment(incoming()) &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+        allow delete: if isValidId(userId) && isValidId(paymentId) && isOwner(userId);
+      }
+    }
+
+    // --- Admin Role Lookup (Read-only for self, no client writes) ---
+    match /admins/{adminUid} {
+      allow get: if isValidId(adminUid) && isOwner(adminUid);
+      allow list, write: if false;
+    }
+
+    // --- Shared Academy Config & Content (Signed-in Read, Admin Write) ---
+    match /config/{configId} {
+      allow get: if isValidId(configId) && isSignedIn();
+      allow list: if isSignedIn();
+      allow create, update: if isValidId(configId) && isAdmin() &&
+                               incoming().keys().hasAll(['monthlyInr', 'sixMonthInr', 'yearlyInr', 'sandboxMode', 'updatedAt']) &&
+                               incoming().keys().hasOnly(['monthlyInr', 'sixMonthInr', 'yearlyInr', 'sandboxMode', 'updatedAt']) &&
+                               isValidPricingConfig(incoming());
+      allow delete: if isValidId(configId) && isAdmin();
+    }
+
+    match /recruitmentUpdates/{updateId} {
+      allow get: if isValidId(updateId) && isSignedIn();
+      allow list: if isSignedIn();
+      allow create: if isValidId(updateId) && isAdmin() &&
+                       incoming().keys().hasAll(['force', 'titleEn', 'titleHi', 'sourceName', 'officialUrl', 'publishedDate', 'lastVerifiedDate', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['force', 'titleEn', 'titleHi', 'eligibilityEn', 'eligibilityHi', 'sourceName', 'officialUrl', 'publishedDate', 'lastVerifiedDate', 'createdAt', 'updatedAt']) &&
+                       isValidRecruitmentUpdate(incoming());
+      allow update: if isValidId(updateId) && isAdmin() &&
+                       isValidRecruitmentUpdate(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['force', 'titleEn', 'titleHi', 'eligibilityEn', 'eligibilityHi', 'sourceName', 'officialUrl', 'publishedDate', 'lastVerifiedDate', 'updatedAt']);
+      allow delete: if isValidId(updateId) && isAdmin();
+    }
+
+    match /questions/{questionId} {
+      allow get: if isValidId(questionId) && isSignedIn();
+      allow list: if isSignedIn();
+      allow create, update: if isValidId(questionId) && isAdmin() &&
+                               incoming().keys().hasAll(['subject', 'questionEn', 'questionHi', 'optionsEn', 'optionsHi', 'correctIndex', 'explanationEn', 'explanationHi', 'createdAt']) &&
+                               incoming().keys().hasOnly(['subject', 'questionEn', 'questionHi', 'optionsEn', 'optionsHi', 'correctIndex', 'explanationEn', 'explanationHi', 'createdAt']) &&
+                               isValidQuestion(incoming());
+      allow delete: if isValidId(questionId) && isAdmin();
+    }
+
+    match /exerciseVideos/{exerciseId} {
+      allow get: if isValidId(exerciseId) && isSignedIn();
+      allow list: if isSignedIn();
+      allow create, update: if isValidId(exerciseId) && isAdmin() &&
+                               incoming().keys().hasAll(['exerciseKey', 'videoUrl', 'updatedAt']) &&
+                               incoming().keys().hasOnly(['exerciseKey', 'videoUrl', 'updatedAt']) &&
+                               isValidExerciseVideo(incoming());
+      allow delete: if isValidId(exerciseId) && isAdmin();
+    }
+  }
+}
