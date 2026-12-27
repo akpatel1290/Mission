@@ -61,6 +61,7 @@ import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialCancellationException
 import coil.compose.AsyncImage
+import com.example.R
 import com.example.data.localization.stringsFor
 import com.example.ui.theme.GoldAccent
 import com.example.ui.theme.NavyBorder
