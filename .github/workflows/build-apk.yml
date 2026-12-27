@@ -29,11 +29,23 @@ jobs:
       - name: Install Android SDK
         run: sdkmanager "platforms;android-36"
 
+      - name: Create debug keystore
+        run: |
+          keytool -genkeypair -noprompt \
+            -keystore debug.keystore \
+            -storepass android \
+            -alias androiddebugkey \
+            -keypass android \
+            -dname "CN=Android Debug,O=Android,C=US" \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 10000
+
       - name: Build APK
-        run: ./gradlew --no-daemon :app:assembleDebug
+        run: ./gradlew --no-daemon :app:assembleDebug -PdemoMode=true
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: MISSION-APK
+          name: MISSION-Test-APK
           path: app/build/outputs/apk/debug/*.apk

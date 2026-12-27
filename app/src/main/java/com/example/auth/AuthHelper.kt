@@ -61,7 +61,6 @@ import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialCancellationException
 import coil.compose.AsyncImage
-import com.example.R
 import com.example.data.localization.stringsFor
 import com.example.ui.theme.GoldAccent
 import com.example.ui.theme.NavyBorder
@@ -90,6 +89,15 @@ tailrec fun Context?.findActivity(): Activity? = when (this) {
     else -> null
 }
 
+private fun defaultWebClientId(context: Context): String? {
+    val resourceId = context.resources.getIdentifier(
+        "default_web_client_id",
+        "string",
+        context.packageName
+    )
+    return if (resourceId == 0) null else context.getString(resourceId).takeIf(String::isNotBlank)
+}
+
 fun attemptAutoSignIn(
     context: Context,
     credentialManager: CredentialManager,
@@ -105,9 +113,7 @@ fun attemptAutoSignIn(
         onUnauthenticated()
         return
     }
-    val clientId = try {
-        context.getString(R.string.default_web_client_id)
-    } catch (_: Exception) {
+    val clientId = defaultWebClientId(context) ?: run {
         onUnauthenticated()
         return
     }
@@ -150,9 +156,7 @@ fun onGoogleSignInClicked(
         onAuthError("Unable to launch Google Sign-In without an Activity context.")
         return
     }
-    val clientId = try {
-        context.getString(R.string.default_web_client_id)
-    } catch (_: Exception) {
+    val clientId = defaultWebClientId(context) ?: run {
         onAuthError("Google Sign-In configuration missing (default_web_client_id).")
         return
     }

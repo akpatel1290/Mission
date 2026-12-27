@@ -8,6 +8,8 @@ plugins {
   alias(libs.plugins.google.services)
 }
 
+val demoMode = providers.gradleProperty("demoMode").orNull.toBoolean()
+
 android {
   namespace = "com.example"
   compileSdk { version = release(36) { minorApiLevel = 0 } }
@@ -18,6 +20,7 @@ android {
     targetSdk = 37
     versionCode = 1
     versionName = "1.0"
+    buildConfigField("boolean", "DEMO_MODE", demoMode.toString())
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }

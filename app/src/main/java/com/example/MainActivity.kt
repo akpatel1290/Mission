@@ -65,6 +65,7 @@ import com.example.ui.screens.RunningScreen
 import com.example.ui.screens.StudyScreen
 import com.example.ui.screens.SubscriptionScreen
 import com.example.ui.screens.TrainingScreen
+import com.example.ui.screens.DemoModeScreen
 import com.example.ui.theme.GoldAccent
 import com.example.ui.theme.MissionTheme
 import com.example.ui.theme.NavySurface
@@ -86,6 +87,16 @@ private enum class OverlayScreen { NONE, AI_TRAINER, ALARM, SUBSCRIPTION, ADMIN 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        if (BuildConfig.DEMO_MODE) {
+            enableEdgeToEdge()
+            setContent {
+                MissionTheme {
+                    DemoModeScreen()
+                }
+            }
+            return
+        }
 
         // STEP 1: Configure Firebase App Check with launch intent BEFORE setContent or any Firebase calls
         configureAppCheck(this, intent)
