@@ -101,11 +101,15 @@ private fun defaultWebClientId(context: Context): String? {
 
 fun attemptAutoSignIn(
     context: Context,
-    credentialManager: CredentialManager,
+    credentialManager: CredentialManager?,
     onAuthSuccess: () -> Unit,
     onUnauthenticated: () -> Unit,
     scope: CoroutineScope
 ) {
+    if (credentialManager == null) {
+        onUnauthenticated()
+        return
+    }
     if (Firebase.auth.currentUser != null) {
         onAuthSuccess()
         return
@@ -147,12 +151,16 @@ fun attemptAutoSignIn(
 
 fun onGoogleSignInClicked(
     context: Context,
-    credentialManager: CredentialManager,
+    credentialManager: CredentialManager?,
     onAuthSuccess: () -> Unit,
     onAuthError: (String) -> Unit,
     scope: CoroutineScope,
     onAuthCancelled: () -> Unit = {}
 ) {
+    if (credentialManager == null) {
+        onAuthError("Google Sign-In is unavailable on this device (Credential Manager not supported).")
+        return
+    }
     val activity = context.findActivity() ?: run {
         onAuthError("Unable to launch Google Sign-In without an Activity context.")
         return
@@ -193,15 +201,24 @@ fun performSignOut(
     scope: CoroutineScope,
     onComplete: () -> Unit = {}
 ) {
-    val credentialManager = CredentialManager.create(context)
+    val credentialManager = try {
+        CredentialManager.create(context)
+    } catch (e: Exception) {
+        Log.w("Auth", "CredentialManager unavailable on sign-out: ${e.message}")
+        null
+    }
     scope.launch {
         withContext(NonCancellable) {
             try {
-                credentialManager.clearCredentialState(ClearCredentialStateRequest())
+                credentialManager?.clearCredentialState(ClearCredentialStateRequest())
             } catch (e: Exception) {
                 Log.w("Auth", "Failed to clear credential state: ${e.message}")
             } finally {
-                Firebase.auth.signOut()
+                try {
+                    Firebase.auth.signOut()
+                } catch (e: Exception) {
+                    Log.w("Auth", "Firebase signOut failed: ${e.message}")
+                }
                 onComplete()
             }
         }
@@ -217,18 +234,27 @@ fun AuthScreen(
     val s = stringsFor(language)
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val credentialManager = remember(context) { CredentialManager.create(context) }
+    val credentialManager = remember(context) {
+        try {
+            CredentialManager.create(context)
+        } catch (e: Exception) {
+            Log.e("Auth", "Failed to initialize CredentialManager", e)
+            null
+        }
+    }
     var isLoading by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
 
-    LaunchedEffect(Unit) {
-        attemptAutoSignIn(
+    LaunchedEffect(credentialManager) {
+        if (credentialManager != null) {
+            attemptAutoSignIn(
             context = context,
             credentialManager = credentialManager,
             onAuthSuccess = onAuthSuccess,
             onUnauthenticated = {},
             scope = scope
         )
+        }
     }
 
     val previewHero = if (LocalInspectionMode.current) painterResource(R.drawable.img_hero_banner) else null

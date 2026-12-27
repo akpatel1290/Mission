@@ -1,15 +1,26 @@
 package com.example
 
+import android.content.Context
 import android.os.Bundle
+import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.DirectionsRun
 import androidx.compose.material.icons.rounded.FitnessCenter
@@ -75,7 +86,10 @@ import com.example.ui.theme.SteelMuted
 import com.example.util.configureAppCheck
 import com.example.viewmodel.AiTrainerViewModel
 import com.example.viewmodel.MissionViewModel
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import com.google.firebase.Firebase
+import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.auth
 import com.google.firebase.firestore.FirebaseFirestore
@@ -108,47 +122,162 @@ class MainActivity : ComponentActivity() {
             val scope = rememberCoroutineScope()
             val langPrefs = remember(context) { LanguagePreferences(context) }
             val language by langPrefs.selectedLanguage.collectAsStateWithLifecycle(initialValue = "en")
-            val hasChosenLang by langPrefs.hasChosenLanguage.collectAsStateWithLifecycle(initialValue = true)
+            val hasChosenLang by langPrefs.hasChosenLanguage.collectAsStateWithLifecycle(initialValue = null)
 
-            var currentUser by remember { mutableStateOf(Firebase.auth.currentUser) }
-            DisposableEffect(Unit) {
-                val listener = FirebaseAuth.AuthStateListener { auth ->
-                    currentUser = auth.currentUser
-                }
-                Firebase.auth.addAuthStateListener(listener)
-                onDispose { Firebase.auth.removeAuthStateListener(listener) }
-            }
+            val firebaseError = remember(context) { checkFirebaseReady(context) }
+            var openOfflinePreview by remember { mutableStateOf(false) }
 
             MissionTheme(isHindi = language == "hi") {
-                if (!hasChosenLang) {
-                    LanguageSelectionScreen(
-                        initialLanguage = language,
-                        onLanguageConfirmed = { chosen ->
-                            scope.launch { langPrefs.setLanguage(chosen) }
+                if (firebaseError != null) {
+                    if (openOfflinePreview) {
+                        DemoModeScreen()
+                    } else {
+                        StartupErrorScreen(
+                            errorDetail = firebaseError,
+                            language = language,
+                            onOpenOfflinePreview = { openOfflinePreview = true }
+                        )
+                    }
+                    return@MissionTheme
+                }
+
+                var currentUser by remember {
+                    mutableStateOf(
+                        try {
+                            Firebase.auth.currentUser
+                        } catch (e: Exception) {
+                            Log.e("MainActivity", "Failed to read currentUser", e)
+                            null
                         }
                     )
-                } else if (currentUser == null) {
-                    AuthScreen(
-                        language = language,
-                        onSwitchLanguage = {
-                            scope.launch { langPrefs.setLanguage(if (language == "hi") "en" else "hi") }
-                        },
-                        onAuthSuccess = { currentUser = Firebase.auth.currentUser }
-                    )
-                } else {
-                    val uid = currentUser!!.uid
-                    val displayName = currentUser!!.displayName.orEmpty()
-                    key(uid) {
-                        MissionAuthenticatedApp(
-                            currentUserId = uid,
-                            initialDisplayName = displayName,
-                            language = language,
-                            onChangeLanguageLocal = { newLang ->
-                                scope.launch { langPrefs.setLanguage(newLang) }
+                }
+                DisposableEffect(Unit) {
+                    val listener = FirebaseAuth.AuthStateListener { auth ->
+                        currentUser = auth.currentUser
+                    }
+                    val authInstance = try {
+                        Firebase.auth.also { it.addAuthStateListener(listener) }
+                    } catch (e: Exception) {
+                        Log.e("MainActivity", "Failed to attach AuthStateListener", e)
+                        null
+                    }
+                    onDispose { authInstance?.removeAuthStateListener(listener) }
+                }
+
+                val activeUser = currentUser
+                when {
+                    hasChosenLang == null -> {
+                        Box(
+                            modifier = Modifier.fillMaxSize().background(ObsidianBlack),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            CircularProgressIndicator(color = OlivePrimary)
+                        }
+                    }
+                    hasChosenLang == false -> {
+                        LanguageSelectionScreen(
+                            initialLanguage = language,
+                            onLanguageConfirmed = { chosen ->
+                                scope.launch { langPrefs.setLanguage(chosen) }
                             }
                         )
                     }
+                    activeUser == null -> {
+                        AuthScreen(
+                            language = language,
+                            onSwitchLanguage = {
+                                scope.launch { langPrefs.setLanguage(if (language == "hi") "en" else "hi") }
+                            },
+                            onAuthSuccess = {
+                                currentUser = try {
+                                    Firebase.auth.currentUser
+                                } catch (e: Exception) {
+                                    Log.e("MainActivity", "Failed to read currentUser after sign-in", e)
+                                    null
+                                }
+                            }
+                        )
+                    }
+                    else -> {
+                        val uid = activeUser.uid
+                        val displayName = activeUser.displayName.orEmpty()
+                        key(uid) {
+                            MissionAuthenticatedApp(
+                                currentUserId = uid,
+                                initialDisplayName = displayName,
+                                language = language,
+                                onChangeLanguageLocal = { newLang ->
+                                    scope.launch { langPrefs.setLanguage(newLang) }
+                                }
+                            )
+                        }
+                    }
                 }
+            }
+        }
+    }
+}
+
+private fun checkFirebaseReady(context: Context): String? {
+    return try {
+        if (FirebaseApp.getApps(context).isEmpty()) {
+            FirebaseApp.initializeApp(context)
+        }
+        if (FirebaseApp.getApps(context).isEmpty()) {
+            "Firebase is not configured in this APK (google-services.json missing or invalid)."
+        } else {
+            // Verify Firebase Auth initializes cleanly without throwing
+            Firebase.auth
+            null
+        }
+    } catch (e: Exception) {
+        Log.e("MainActivity", "Firebase startup check failed", e)
+        e.localizedMessage ?: e.javaClass.simpleName
+    }
+}
+
+@Composable
+private fun StartupErrorScreen(
+    errorDetail: String,
+    language: String,
+    onOpenOfflinePreview: () -> Unit
+) {
+    val isHindi = language == "hi"
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(ObsidianBlack)
+            .statusBarsPadding()
+            .navigationBarsPadding()
+            .padding(24.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                text = if (isHindi) "सेटअप आवश्यक" else "Firebase Setup Required",
+                color = GoldAccent,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center
+            )
+            Text(
+                text = errorDetail,
+                color = SteelMuted,
+                textAlign = TextAlign.Center
+            )
+            Spacer(Modifier.height(4.dp))
+            Button(
+                onClick = onOpenOfflinePreview,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = OlivePrimary,
+                    contentColor = ObsidianBlack
+                ),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(if (isHindi) "ऑफ़लाइन प्रीव्यू खोलें" else "Open Offline Preview")
             }
         }
     }

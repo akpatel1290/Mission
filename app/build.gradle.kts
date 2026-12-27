@@ -17,7 +17,7 @@ android {
   defaultConfig {
     applicationId = "com.aistudio.missionacademy.kqtxrm"
     minSdk = 24
-    targetSdk = 37
+    targetSdk = 36
     versionCode = 1
     versionName = "1.0"
     buildConfigField("boolean", "DEMO_MODE", demoMode.toString())
